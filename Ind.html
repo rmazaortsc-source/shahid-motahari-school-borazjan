@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مدرسه من</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:Tahoma,sans-serif}
+body{background:linear-gradient(160deg,#6d28d9,#2563eb) fixed;min-height:100vh;color:#1e1b4b;line-height:1.8}
+header{background:#4338ca;color:#fff;text-align:center;padding:16px;font-weight:bold;font-size:1.1rem}
+main{max-width:500px;margin:auto;padding:16px}
+h2{text-align:center;margin:10px 0;color:#fff}
+.logo{font-size:5rem;text-align:center}
+.card{background:#fff;border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:0 2px 8px #0001}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tile{font-size:1rem;background:#fff;color:#1e1b4b;padding:20px 8px;box-shadow:0 2px 8px #0002}
+.tile b{display:block;font-size:2.6rem}
+button{font-size:1rem;border:0;border-radius:12px;padding:10px 14px;background:#4338ca;color:#fff;cursor:pointer}
+.full{width:100%;margin-top:8px}
+.gray{background:#e0e7ff;color:#1e1b4b}
+.on{background:#16a34a;color:#fff}.off{background:#dc2626;color:#fff}
+select{width:100%;font-size:1rem;padding:11px;border:1px solid #c7d2fe;border-radius:10px;margin-bottom:10px;background:#fff}
+.mate{text-align:center;margin:0}.mate i{display:flex;width:56px;height:56px;margin:auto;border-radius:50%;align-items:center;justify-content:center;color:#fff;font-style:normal;font-size:1.5rem}
+.mate b,.mate small{display:block}
+input{width:100%;font-size:1rem;padding:11px;border:1px solid #c7d2fe;border-radius:10px;margin-bottom:10px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:6px}
+#err{color:#dc2626;text-align:center}
+footer{max-width:468px;margin:16px auto;padding:14px;text-align:center;font-weight:bold;background:#4338ca;color:#fff;border-radius:16px}
+</style>
+</head>
+<body>
+<header>🏫 مدرسه شهید مطهری برازجان</header>
+<main id="app"></main>
+<footer>👨‍💼 مدیر مدرسه: آقای میلاد کریمی</footer>
+<script>
+window.onerror=function(m,u,l){document.getElementById("app").textContent="خطا در خط "+l+": "+m};
+var NAMES='ابوالفضل بهروزی,ابوالفضل کشفی,امیر عباس عظیمی,امیر علی بهزادی,امیر علی خلیفه برازجانی,امیر محمد غلامی,امیرعلی جوهری,امیرعلی غفاری,پارسا اکبری,رامین چادری,سبحان نجات,سپهر رضایی,علی یگانه,علیرضا حسین زاده فرد برازجانی,ماهان بهرامیان,مبین تنگستانی,محسن دلاویز,محمد اردشیری,محمد امین خزاعی,محمد حسین احمدی,محمد حسین قاید,محمد ربیعی مطلق,محمدجواد صابرزاده,معراج اردشیری,نوید گرمسیری,یوسف صالحی'.split(',');
+var T=[['باقری فرد','همه کلاس‌ها'],['جواد کمال شنبدی','ریاضی'],['حکیم دبستانی','عربی'],['رضا جوکار','فارسی'],['صالحی','زبان انگلیسی'],['سیامک پوراکبری','جغرافیا'],['صادق دشتی','دانش فنی'],['حمید بنافی','دانش فنی و نگهداری سیستم'],['سید عسکر موسوی زیارتی','نگهداری سیستم'],['مهرداد گلزار','الزامات محیط کار']];
+var D={role:'',users:{},att:{},students:NAMES.map(function(n,i){return {id:i+1,name:n,major:'شبکه',phone:''}})};
+try{D=JSON.parse(localStorage.getItem('madrese3'))||D}catch(e){}
+function save(){try{localStorage.setItem('madrese3',JSON.stringify(D))}catch(e){}}
+function $(id){return document.getElementById(id)}
+function esc(t){return String(t).replace(/[&<>"']/g,function(c){return '&#'+c.charCodeAt(0)+';'})}
+function en(t){return t.replace(/[۰-۹]/g,function(d){return '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)}).replace(/[٠-٩]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'.indexOf(d)}).trim()}
+function show(h){$('app').innerHTML=h;scrollTo(0,0)}
+function today(){return new Date().toLocaleDateString('fa-IR')}
+function title(){return D.role=='t'?'معلم':'دانش‌آموز'}
+function tile(f,i,t){return '<button class="tile" onclick="'+f+'"><b>'+i+'</b>'+t+'</button>'}
+function back(){return '<button class="gray full" onclick="menu()">بازگشت به منو</button>'}
+
+function start(){
+ D.role='';
+ show('<div class="logo">🏫</div><h2>مدرسه من</h2><div class="grid">'+tile("pick('t')",'👨‍🏫','ورود معلمان')+tile("pick('s')",'🧑‍🎓','ورود دانش‌آموزان')+tile('managerLogin()','👨‍💼','ورود مدیر')+'</div>');
+}
+function pick(r){D.role=r;save();D.users[r]?menu():form()}
+function form(){
+ var u=D.users[D.role]||{};
+ function box(id,ph,v,extra){return '<input id="'+id+'" placeholder="'+ph+'" value="'+esc(v||'')+'" '+(extra||'')+'>'}
+ var names=D.role=='t'?T.map(function(t){return t[0]}):D.students.map(function(s){return s.name});
+ var nameBox='<select id="name" onchange="pickName()"><option value="">اسم خودت را انتخاب کن</option>'+names.map(function(n){return '<option'+(n==u.name?' selected':'')+'>'+esc(n)+'</option>'}).join('')+'</select>';
+ show('<h2>احراز هویت '+title()+'</h2><div class="card">'+nameBox+box('major',D.role=='t'?'درس':'اسم رشته',u.major||(D.role=='s'?'شبکه':''))+box('phone','شماره موبایل',u.phone,'inputmode="numeric"')+box('school','اسم مدرسه',u.school)+'<div id="err"></div><button class="full" onclick="confirmForm()">تأیید</button><button class="gray full" onclick="start()">بازگشت</button></div>');
+}
+function pickName(){
+ if(D.role=='t')T.forEach(function(t){if(t[0]==$('name').value)$('major').value=t[1]});
+}
+function teachers(){
+ var h='<h2>معلمان مدرسه</h2><div class="grid">';
+ T.forEach(function(t,i){h+='<div class="card mate"><i style="background:hsl('+(i*47%360)+',60%,40%)">'+esc(t[0].charAt(0))+'</i><b>'+esc(t[0])+'</b><small>'+esc(t[1])+'</small></div>'});
+ show(h+'</div>'+back());
+}
+function confirmForm(){
+ var u={name:$('name').value.trim(),major:$('major').value.trim(),phone:en($('phone').value),school:$('school').value.trim()};
+ if(!u.name||!u.major||!u.school){$('err').textContent='همه کادرها را پر کنید';return}
+ if(!/^09\d{9}$/.test(u.phone)){$('err').textContent='شماره باید ۱۱ رقم باشد و با ۰۹ شروع شود';return}
+ D.users[D.role]=u;
+ D.reg=(D.reg||[]).filter(function(r){return r.role!=D.role||r.name!=u.name});
+ D.reg.push({role:D.role,name:u.name,major:u.major,phone:u.phone,date:today()});
+ save();menu();
+}
+function menu(){
+ if(D.role=='m'){managerMenu();return}
+ var h='<h2>سلام '+esc(D.users[D.role].name)+' 👋</h2><div class="grid">';
+ if(D.role=='t')h+=tile('attend()','✅','حضور و غیاب')+tile('students()','👥','دانش‌آموزان')+tile('report()','📊','گزارش');
+ else h+=tile('mates()','👫','همکلاسی‌های من')+tile('mine()','📅','حضور و غیاب من');
+ show(h+tile('teachers()','👨‍🏫','معلمان')+tile('profile()','📝','ثبت‌نام من')+tile('logout()','🚪','خروج')+'</div>');
+}
+function mates(){
+ var list=D.students.filter(function(s){return s.name!=D.users.s.name});
+ var h='<h2>همکلاسی‌های من ('+list.length.toLocaleString('fa-IR')+')</h2><div class="grid">';
+ list.forEach(function(s,i){h+='<div class="card mate"><i style="background:hsl('+(i*47%360)+',60%,45%)">'+esc(s.name.charAt(0))+'</i><b>'+esc(s.name)+'</b><small>'+esc(s.major)+'</small></div>'});
+ show(h+'</div>'+back());
+}
+function profile(){
+ var u=D.users[D.role];
+ show('<h2>مشخصات ثبت‌نام</h2><div class="card">نام: '+esc(u.name)+(D.role=='t'?'<br>درس: ':'<br>رشته: ')+''+esc(u.major)+'<br>شماره: '+esc(u.phone)+'<br>مدرسه: '+esc(u.school)+'<br><button class="full" onclick="form()">ویرایش</button></div>'+back());
+}
+function students(){
+ var h='<h2>دانش‌آموزان</h2><div class="card"><input id="sn" placeholder="نام دانش‌آموز"><input id="sm" placeholder="رشته"><button class="full" onclick="add()">➕ افزودن</button></div>';
+ D.students.forEach(function(s){h+='<div class="card row"><span>'+esc(s.name)+' - '+esc(s.major)+'</span><button class="off" onclick="removeStudent('+s.id+')">حذف</button></div>'});
+ show(h+back());
+}
+function add(){
+ var n=$('sn').value.trim();if(!n)return;
+ D.students.push({id:Date.now(),name:n,major:$('sm').value.trim(),phone:''});save();students();
+}
+function removeStudent(id){
+ if(!confirm('حذف شود؟'))return;
+ D.students=D.students.filter(function(s){return s.id!=id});save();students();
+}
+function attend(){
+ var day=D.att[today()]||{},h='<h2>حضور و غیاب '+today()+'</h2>';
+ if(!D.students.length)h+='<div class="card">اول از بخش «دانش‌آموزان» اسم‌ها را اضافه کنید.</div>';
+ D.students.forEach(function(s){
+  var v=day[s.id];
+  h+='<div class="card row"><span>'+esc(s.name)+'</span><span><button class="'+(v=='p'?'on':'gray')+'" onclick="mark('+s.id+',\'p\')">حاضر</button> <button class="'+(v=='a'?'off':'gray')+'" onclick="mark('+s.id+',\'a\')">غایب</button></span></div>';
+ });
+ show(h+back());
+}
+function mark(id,v){
+ var d=today(),y=scrollY;D.att[d]=D.att[d]||{};D.att[d][id]=v;save();attend();scrollTo(0,y);
+}
+function count(id,v){return Object.keys(D.att).filter(function(d){return D.att[d][id]==v}).length}
+function report(){
+ var h='<h2>گزارش کلی</h2>';
+ D.students.forEach(function(s){h+='<div class="card row"><span>'+esc(s.name)+'</span><span>✅ '+count(s.id,'p')+' ❌ '+count(s.id,'a')+'</span></div>'});
+ show(h+back());
+}
+function mine(){
+ var me=D.students.filter(function(s){return s.name==D.users.s.name})[0],h='<h2>حضور و غیاب من</h2>',n=0;
+ if(me)Object.keys(D.att).forEach(function(d){var v=D.att[d][me.id];if(v){n++;h+='<div class="card row"><span>'+d+'</span><span>'+(v=='p'?'✅ حاضر':'❌ غایب')+'</span></div>'}});
+ if(!n)h+='<div class="card">هنوز چیزی ثبت نشده است.</div>';
+ show(h+back());
+}
+function managerLogin(){
+ D.role='';
+ function pin(id,ph){return '<input id="'+id+'" type="password" inputmode="numeric" maxlength="4" placeholder="'+ph+'">'}
+ show('<h2>ورود مدیر</h2><div class="card">'+(D.pin?pin('p1','رمز مدیر'):'<p>اولین ورود: یک رمز ۴ رقمی بساز</p>'+pin('p1','رمز جدید')+pin('p2','تکرار رمز'))+'<div id="err"></div><button class="full" onclick="checkPin()">تأیید</button>'+(D.pin?'<button class="gray full" onclick="forgot()">فراموشی رمز</button>':'')+'<button class="gray full" onclick="start()">بازگشت</button></div>');
+}
+function checkPin(){
+ var p=en($('p1').value);
+ if(!D.pin){
+  if(!/^\d{4}$/.test(p)){$('err').textContent='رمز باید ۴ رقم باشد';return}
+  if(p!=en($('p2').value)){$('err').textContent='دو رمز یکی نیستند';return}
+  D.pin=p;
+ }else if(p!=D.pin){$('err').textContent='رمز اشتباه است';return}
+ D.role='m';D.users.m={name:'آقای میلاد کریمی'};save();
+ D.rec?menu():setRecovery();
+}
+function setRecovery(){
+ show('<h2>کلمه بازیابی</h2><div class="card"><p>اگر رمز را فراموش کنی، با این کلمه رمز جدید می‌سازی. کلمه‌ای انتخاب کن که فقط خودت بدانی.</p><input id="rw" placeholder="کلمه بازیابی"><div id="err"></div><button class="full" onclick="saveRecovery()">ذخیره</button></div>');
+}
+function saveRecovery(){
+ var w=$('rw').value.trim();
+ if(w.length<4){$('err').textContent='حداقل ۴ حرف بنویس';return}
+ D.rec=w;save();menu();
+}
+function forgot(){
+ var h='<h2>فراموشی رمز</h2><div class="card">';
+ if(D.rec)h+='<input id="rw" placeholder="کلمه بازیابی"><input id="p1" type="password" inputmode="numeric" maxlength="4" placeholder="رمز جدید ۴ رقمی"><div id="err"></div><button class="full" onclick="resetPin()">ثبت رمز جدید</button>';
+ else h+='<p>هنوز کلمه بازیابی ثبت نشده است.</p>';
+ show(h+'<button class="gray full" onclick="managerLogin()">بازگشت</button></div>');
+}
+function resetPin(){
+ if($('rw').value.trim()!=D.rec){$('err').textContent='کلمه بازیابی اشتباه است';return}
+ var p=en($('p1').value);
+ if(!/^\d{4}$/.test(p)){$('err').textContent='رمز باید ۴ رقم باشد';return}
+ D.pin=p;save();managerLogin();
+}
+function managerMenu(){
+ var day=D.att[today()]||{},p=0,a=0;
+ D.students.forEach(function(s){if(day[s.id]=='p')p++;if(day[s.id]=='a')a++});
+ function fa(n){return n.toLocaleString('fa-IR')}
+ show('<h2>پنل مدیر مدرسه</h2><div class="card">👥 دانش‌آموزان: '+fa(D.students.length)+'<br>👨‍🏫 معلمان: '+fa(T.length)+'<br>📅 امروز: ✅ '+fa(p)+' حاضر، ❌ '+fa(a)+' غایب، ⏳ '+fa(D.students.length-p-a)+' ثبت‌نشده</div><div class="grid">'+tile('todayList()','📋','وضعیت امروز')+tile('report()','📊','گزارش کلی')+tile('students()','👥','دانش‌آموزان')+tile('teachers()','👨‍🏫','معلمان')+tile('regs()','📝','ثبت‌نام‌ها')+tile('salary()','💰','حقوق معلمان')+tile('bank()','💳','انتقال پول')+tile('logout()','🚪','خروج')+'</div>');
+}
+function todayList(){
+ var day=D.att[today()]||{},h='<h2>وضعیت امروز '+today()+'</h2>';
+ [['a','❌ غایبین'],['p','✅ حاضرین'],['','⏳ ثبت‌نشده']].forEach(function(g){
+  var names=D.students.filter(function(s){return (day[s.id]||'')==g[0]}).map(function(s){return esc(s.name)});
+  h+='<div class="card"><b>'+g[1]+' ('+names.length.toLocaleString('fa-IR')+')</b><br>'+(names.join('<br>')||'-')+'</div>';
+ });
+ show(h+back());
+}
+function regs(){
+ var h='<h2>ثبت‌نام‌ها</h2>';
+ (D.reg||[]).forEach(function(r){h+='<div class="card">'+(r.role=='t'?'👨‍🏫 ':'🧑‍🎓 ')+'<b>'+esc(r.name)+'</b><br>'+esc(r.major)+' - '+esc(r.phone)+'<br><small>'+r.date+'</small></div>'});
+ if(!(D.reg||[]).length)h+='<div class="card">هنوز کسی ثبت‌نام نکرده است.</div>';
+ show(h+back());
+}
+function month(){return new Date().toLocaleDateString('fa-IR',{year:'numeric',month:'long'})}
+function sal(i){D.sal=D.sal||{};var n=T[i][0];D.sal[n]=D.sal[n]||{amount:0,paid:{}};return D.sal[n]}
+function money(n){return n.toLocaleString('fa-IR')+' تومان'}
+function salary(){
+ if(D.role!='m')return;
+ var total=0,left=0,list='';
+ T.forEach(function(t,i){
+  var s=sal(i),ok=s.paid[month()];total+=s.amount;if(!ok)left+=s.amount;
+  list+='<div class="card"><b>'+esc(t[0])+'</b> <small>'+esc(t[1])+'</small><input id="am'+i+'" inputmode="numeric" placeholder="مبلغ حقوق (تومان)" value="'+(s.amount||'')+'" onchange="setAmount('+i+')"><div class="row"><span>'+money(s.amount)+'</span><button class="'+(ok?'on':'gray')+'" onclick="togglePaid('+i+')">'+(ok?'✅ پرداخت شد':'پرداخت نشده')+'</button></div></div>';
+ });
+ show('<h2>حقوق معلمان - '+month()+'</h2><div class="card">جمع حقوق: '+money(total)+'<br>مانده پرداخت: '+money(left)+'<button class="full" onclick="bank()">💳 انتقال پول</button></div>'+list+back());
+}
+function setAmount(i){
+ var y=scrollY;sal(i).amount=Number(en($('am'+i).value).replace(/[^0-9]/g,''))||0;save();salary();scrollTo(0,y);
+}
+function togglePaid(i){
+ var y=scrollY,s=sal(i);s.paid[month()]=!s.paid[month()];save();salary();scrollTo(0,y);
+}
+function bank(){
+ if(D.role!='m')return;
+ var h='<h2>انتقال پول</h2><div class="card">';
+ if(D.bank)h+='<p style="direction:ltr;text-align:center;word-break:break-all">'+esc(D.bank)+'</p><button class="full" onclick="openBank()">ورود به سایت بانک</button>';
+ h+='<p>آدرس رسمی سایت بانک یا سامانه پرداخت:</p><input id="url" style="direction:ltr" placeholder="https://" value="'+esc(D.bank||'')+'"><div id="err"></div><button class="gray full" onclick="saveBank()">ذخیره آدرس</button><p><small>⚠️ رمز کارت را فقط در سایت رسمی و مطمئن وارد کنید.</small></p></div>';
+ show(h+back());
+}
+function saveBank(){
+ var u=$('url').value.trim();
+ if(!/^https:\/\/[^\s]+\.[^\s]+$/.test(u)){$('err').textContent='آدرس باید با https:// شروع شود';return}
+ D.bank=u;save();bank();
+}
+function openBank(){location.href=D.bank}
+function logout(){delete D.users[D.role];save();start()}
+// ---------- حضور معلمان ----------
+function tday(){D.tatt=D.tatt||{};D.tatt[today()]=D.tatt[today()]||{};return D.tatt[today()]}
+function arrive(){
+ var n=D.users.t.name,d=tday();
+ if(!d[n]||d[n].s!='p'){d[n]={s:'p',time:new Date().toLocaleTimeString('fa-IR',{hour:'2-digit',minute:'2-digit'})};save()}
+ menu();
+}
+function teacherList(){
+ if(D.role!='m')return;
+ var d=tday(),p=0,a=0,list='';
+ T.forEach(function(t,i){
+  var r=d[t[0]]||{};if(r.s=='p')p++;if(r.s=='a')a++;
+  var st=r.s=='p'?'✅ حاضر'+(r.time?' - ساعت '+r.time:''):r.s=='a'?'❌ غایب':'⏳ هنوز ثبت نکرده';
+  list+='<div class="card"><b>'+esc(t[0])+'</b> <small>'+esc(t[1])+'</small><br>'+st+'<div class="row"><button class="'+(r.s=='p'?'on':'gray')+'" onclick="setTeacher('+i+',\'p\')">حاضر</button><button class="'+(r.s=='a'?'off':'gray')+'" onclick="setTeacher('+i+',\'a\')">غایب</button></div></div>';
+ });
+ function fa(n){return n.toLocaleString('fa-IR')}
+ show('<h2>حضور معلمان '+today()+'</h2><div class="card">✅ '+fa(p)+' حاضر، ❌ '+fa(a)+' غایب، ⏳ '+fa(T.length-p-a)+' ثبت‌نشده</div>'+list+back());
+}
+function setTeacher(i,s){
+ var y=scrollY,d=tday(),n=T[i][0];
+ d[n]={s:s,time:d[n]&&d[n].s==s?d[n].time:''};save();teacherList();scrollTo(0,y);
+}
+var baseMenu=menu;
+menu=function(){
+ baseMenu();
+ var d=tday(),grid=$('app').querySelector('.grid');
+ if(D.role=='m')grid.insertAdjacentHTML('afterbegin',tile('teacherList()','🕘','حضور معلمان'));
+ if(D.role=='t'){
+  var r=d[D.users.t.name];
+  grid.insertAdjacentHTML('afterbegin',tile('arrive()',r&&r.s=='p'?'✅':'🙋‍♂️',r&&r.s=='p'?'حضور ثبت شد '+r.time:'رسیدم'));
+ }
+
+};
+start();
+</script>
+</body>
+</html>
